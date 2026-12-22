@@ -1,0 +1,20 @@
+{% extends 'mails.html.twig' %}
+
+{% block body %}
+  <h2>Suivi du Statut de la demande de {{ demande.auteur ? demande.auteur : demande.service }}</h2>
+  <p>
+    Bonjour <strong>{{ demande.createdBy }}</strong>,
+  </p>
+
+  <p>
+    Le statut de la demande de <strong>{{ demande.auteur ? demande.auteur : demande.service }}</strong> a été mis à jour par <strong>{{ validation.auteur }}</strong> - {{ validation.auteur.role }}.
+  </p>
+
+  {% include 'mails/_validation_details.html.twig' %}
+
+  {% include 'mails/demandes/_details.html.twig' %}
+
+  <div style="margin-top: 40px;">
+    Consulter la demande sur votre espace <a href="{{ platformLink }}">{{ platformLink }}</a>
+  </div>
+{% endblock %}

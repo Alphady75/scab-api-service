@@ -1,0 +1,19 @@
+{% extends 'mails.html.twig' %}
+
+{% block body %}
+
+<h2>Suivi du statut de l'engagement - {{ engagement.service.code }} {{ engagement.service }} - {{ engagement.service.departement }}</h2>
+<p>
+  Bonjour <strong>{{ engagement.createdBy }}</strong>,
+</p>
+
+<p>Le statut de l'engagement du service {{ engagement.service }} a été mis à jour par : {{ validation.auteur.role }}.</p>
+
+{% include 'mails/_validation_details.html.twig' %}
+
+{% include "mails/engagements/_details.html.twig" %}
+
+<div style="margin-top: 40px;">
+  Consulter l'engagement sur votre espace <a href="{{ platformLink }}">{{ platformLink }}</a>
+</div>
+{% endblock %}

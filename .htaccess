@@ -1,0 +1,153 @@
+<IfModule mod_rewrite.c >
+
+    ExpiresActive on
+   
+    ExpiresDefault                          "access plus 1 week"
+    ExpiresByType image/x-icon              "access plus 1 year"
+    ExpiresByType image/gif                 "access plus 1 month"
+    ExpiresByType image/png                 "access plus 1 month"
+    ExpiresByType image/jpg                 "access plus 1 month"
+    ExpiresByType image/jpeg                "access plus 1 month"
+    ExpiresByType video/mp4                 "access plus 1 month"
+    ExpiresByType text/x-component          "access plus 1 month"
+    ExpiresByType font/truetype             "access plus 1 month"
+    ExpiresByType font/opentype             "access plus 1 month"
+    ExpiresByType application/x-font-woff   "access plus 1 month"
+    ExpiresByType application/vnd.ms-fontobject "access plus 1 month"
+    ExpiresByType text/css                  "access plus 1 year"
+    ExpiresByType application/javascript    "access plus 1 year"
+    ExpiresByType text/javascript           "access plus 1 year" 
+    ExpiresByType text/js                   "access plus 1 year"
+    ExpiresByType application/x-javascript  "access plus 1 year"
+    
+    Header set Cache-Control: max-age=31536000
+	
+    Header set X-XSS-Protection "1; mode=block"	
+
+    Header always append X-Frame-Options SAMEORIGIN    
+
+    Header set X-Content-Type-Options nosniff
+
+    Header set Strict-Transport-Security "max-age=31536000" env=HTTPS
+
+    RewriteEngine on
+    RewriteOptions inherit
+
+    # SSL and let's encrypt
+    RewriteCond %{REQUEST_URI} !^/\.well-known/acme-challenge/.+$
+    RewriteCond %{REQUEST_URI} !^/\.well-known/pki-validation/[A-F0-9]{32}\.txt(?:\ Comodo\ DCV)?$
+    RewriteRule ^.well-known/acme-challenge - [L]
+
+    # redirect to no-www
+    RewriteCond %{HTTP_HOST} ^www\.(.*)$ [NC]
+    RewriteRule ^(.*)$ https://%1/$1 [L,R=301]
+
+    # https redirect
+    RewriteCond %{HTTPS} !=on
+    RewriteRule .* https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+    # Remove www. and redirect
+    RewriteCond %{HTTP_HOST} ^www\.scabapi.evetkode\.com$
+    RewriteRule ^/?$ https://www.scabapi.evetkode.fr/ [L,R=301]
+
+    # redirect all requests to public directory
+    RewriteCond %{REQUEST_URI} !public/
+    RewriteRule (.*) /public/$1 [L]
+    
+    # Bloquer les tentatives évidentes de SQL Injection (mots clés dangereux)
+    RewriteCond %{QUERY_STRING} (\b(select|insert|update|delete|drop|union|truncate)\b) [NC]
+    # Ignorer cette règle si l'URL contient un paramètre de pagination légitime
+    RewriteCond %{QUERY_STRING} !(^|&)page=[0-9]+(&|$)
+    # Appliquer le blocage
+    RewriteRule ^.*$ - [F,L]
+
+    # Empêcher le hotlinking
+    RewriteCond %{HTTP_REFERER} !^$
+    RewriteCond %{HTTP_REFERER} !^https://(www\.)?scabapi.evetkode\.fr/.*$ [NC]
+    RewriteRule \.(jpg|jpeg|png|gif|webp)$ - [F]
+    
+    # Interdire l'accès aux fichiers sensibles
+    <FilesMatch "^(\.htaccess|\.htpasswd|\.env|config\.php|web\.config|\.git)">
+      Order allow,deny
+      Deny from all
+    </FilesMatch>
+    
+    # Empêcher l'accès à tous les répertoires sans fichier index
+    Options -Indexes
+
+    # Rediriger toutes les requêtes vers le dossier public
+    RewriteCond %{REQUEST_URI} !public/
+    RewriteRule (.*) /public/$1 [L]
+    
+    # Bloquer les tentatives de traversée de répertoire (Directory Traversal)
+    RewriteCond %{REQUEST_URI} \.\./ [NC]
+    RewriteRule ^.*$ - [F,L]
+    
+    # Bloquer les requêtes contenant des caractères spéciaux dangereux
+    RewriteCond %{QUERY_STRING} [<>\"\\"] [NC]
+    RewriteRule ^.*$ - [F,L]
+    
+    # Bloquer certains User-Agent
+    SetEnvIf User-Agent "BadBot" bad_bot
+    Deny from env=bad_bot
+    
+    # Limiter le nombre de connexions par minute pour une meilleure protection contre les attaques par déni de service (DoS)
+    <IfModule mod_ratelimit.c>
+    SetEnvIf Request_URI "^/api/" rate_limit
+    SetEnvIf Request_URI "^/login/" rate_limit
+    <IfModule mod_rewrite.c>
+        RewriteCond %{ENV:rate_limit} ^$
+        RewriteRule ^ - [F]
+    </IfModule>
+    </IfModule>
+    
+    # Protection contre CSRF en vérifiant le header Referer
+    Header set Referrer-Policy "no-referrer-when-downgrade"
+    
+    # Empêcher le Clickjacking en empêchant l'intégration de ton site dans un iframe
+    Header always append X-Frame-Options SAMEORIGIN
+    
+    # Bloquer l'accès direct aux fichiers cachés de Symfony
+    RewriteRule ^\.git - [F]
+    RewriteRule ^\.env - [F]
+    
+    # Désactiver le listing des répertoires
+    Options -Indexes
+    
+    # Redirection pour les fichiers inexistants (ou pour les erreurs)
+    ErrorDocument 404 /index.php
+    
+    # Caching des en-têtes (pour éviter le téléchargement des ressources trop fréquemment)
+    <IfModule mod_headers.c>
+    Header set Cache-Control "max-age=31536000, public"
+    Header set Strict-Transport-Security "max-age=31536000" env=HTTPS
+    Header set X-Content-Type-Options "nosniff"
+    </IfModule>
+    
+    # Bloquer les attaques XXE
+    <IfModule mod_security.c>
+    SecRule REQUEST_HEADERS:Content-Type "xml" \
+    "phase:1,deny,status:403,msg:'Blocking XML External Entity (XXE) attack.'"
+    </IfModule>
+    
+    # Interdire l'accès à des répertoires sensibles
+    RewriteCond %{REQUEST_URI} ^/(phpmyadmin|admin|test|conf|config|private|data|backup) [NC]
+    RewriteRule ^ - [F,L]
+    
+    <IfModule mod_evasive20.c>
+    DOSHashTableSize 3097
+    DOSPageCount 2
+    DOSSiteCount 30
+    DOSBlockingPeriod 60
+    DOSLogDir "/var/log/mod_evasive"
+    </IfModule>
+
+   # Précharger HSTS dans les navigateurs
+    Header set Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+    
+    # Activer la compression GZIP pour des fichiers CSS, JS, HTML, etc.
+    <IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/css application/javascript application/json text/html text/plain text/xml application/xml application/xhtml+xml application/rss+xml font/truetype font/opentype application/x-font-woff application/font-woff2
+    </IfModule>
+
+</IfModule>

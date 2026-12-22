@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Login API JWT</title>
+</head>
+
+<body>
+
+  <h2>Connexion</h2>
+
+  <input type="text" id="username" placeholder="Username" value="Alpha">
+  <br><br>
+  <input type="password" id="password" placeholder="Password" value="azerty">
+  <br><br>
+
+  <button id="loginBtn">Se connecter</button>
+
+  <p id="result"></p>
+
+  <script>
+
+    document.addEventListener('DOMContentLoaded', function () {
+
+      const button = document.getElementById('loginBtn');
+      const result = document.getElementById('result');
+      const env = 'dev'
+      
+      let apiLoginUrl = 'https://scabapi.evetkode.fr/api/login';
+      if(env == 'dev'){
+        apiLoginUrl = 'https://127.0.0.1:8001/api/login';
+      }
+
+      button.addEventListener('click', async function () {
+
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+
+        console.log(username, password);
+
+        result.innerText = 'Connexion en cours... ⏳';
+
+        try {
+          const response = await fetch(apiLoginUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              username: username,
+              password: password
+            })
+          });
+
+          // Gestion erreur HTTP
+          if (!response.ok) {
+            const text = await response.text();
+            throw new Error('Erreur HTTP ' + response.status + ' : ' + text);
+          }
+
+          const data = await response.json();
+
+          console.log('Réponse API :', data);
+
+          // Vérifier si token existe
+          if (!data.token) {
+            throw new Error('Token non reçu');
+          }
+
+          // Stocker le token
+          localStorage.setItem('token', data.token);
+
+          result.innerText = 'Connexion réussie ✅';
+
+        } catch (error) {
+
+          console.error('Erreur complète :', error);
+
+          // Gestion spécifique CORS
+          if (error.message.includes('Failed to fetch')) {
+            result.innerText = 'Erreur CORS (API non accessible depuis le navigateur)';
+          } else {
+            result.innerText = 'Erreur : ' + error.message;
+          }
+        }
+
+      });
+
+    });
+  </script>
+
+</body>
+
+</html>

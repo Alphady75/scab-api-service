@@ -1,0 +1,78 @@
+{% set demandeStatut = demande.statut ? demande.statut.value : 'En attente' %}
+
+<table cellpadding="8" cellspacing="0" width="100%" style="border-collapse: collapse; margin-top: 20px;">
+  <tr style="background-color: #f5f5f5;">
+    <td style="width: 50%;">
+      <strong>Référence de la demande</strong>
+    </td>
+    <td>{{ demande.name }}</td>
+  </tr>
+  <tr>
+    <td style="width: 50%;">
+      <strong>Auteur</strong>
+    </td>
+    <td>{{ demande.auteur }}</td>
+  </tr>
+  <tr style="background-color: #f5f5f5;">
+    <td style="width: 50%;">
+      <strong>Statut de la demande</strong>
+    </td>
+    <td>
+      {% if demandeStatut == 'Validé(e)' %}
+        <span style="color: green; font-weight: bold;">Validé(e)</span>
+      {% elseif demandeStatut == 'Rejeté(e)' %}
+        <span style="color: red; font-weight: bold;">Rejeté(e)</span>
+      {% else %}
+        <span style="color: orange; font-weight: bold;">{{ demandeStatut }}</span>
+      {% endif %}
+    </td>
+  </tr>
+  <tr>
+    <td style="width: 50%;">
+      <strong>Niveau de validation</strong>
+    </td>
+    <td>{{ demande.currenteStep ? demande.currenteStep.value : '' }}</td>
+  </tr>
+  <tr style="background-color: #f5f5f5;">
+    <td style="width: 50%;">
+      <strong>Etape suivante</strong>
+    </td>
+    <td>{{ demande.nextStep ? demande.nextStep.value : '' }}</td>
+  </tr>
+  <tr>
+    <td style="width: 50%;">
+      <strong>Categorie de la demande</strong>
+    </td>
+    <td>{{ demande.categorie ? demande.categorie.value : '' }}</td>
+  </tr>
+  <tr style="background-color: #f5f5f5;">
+    <td style="width: 50%;">
+      <strong>Objet</strong>
+    </td>
+    <td>{{ demande.name }}</td>
+  </tr>
+  <tr>
+    <td style="width: 50%;">
+      <strong>Service</strong>
+    </td>
+    <td>{{ demande.service.code }} {{ demande.service }} - {{ demande.service.departement }}</td>
+  </tr>
+  <tr style="background-color: #f5f5f5;">
+    <td style="width: 50%;">
+      <strong>Montant</strong>
+    </td>
+    <td>
+      <strong>{{ demande.montant|number_format(0, '', ' ') }} {{ demande.devise }}</strong>
+    </td>
+  </tr>
+</table>
+
+{% if demandeStatut == 'Validé(e)' and demande.nextStep is not null %}
+  <p style="margin-top: 25px;">
+    Votre demande a été transmise au niveau suivant : <strong>{{ demande.nextStep.value }}</strong>.
+  </p>
+{% endif %}
+
+{% if demandeStatut == 'Rejeté(e)' %}
+  <p style="margin-top: 25px; color: red;">Votre demande a été rejetée. Veuillez consulter le commentaire ci-dessus pour plus d’informations.</p>
+{% endif %}

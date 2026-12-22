@@ -1,0 +1,131 @@
+{% set engagementStatut = engagement.statut ? engagement.statut.value : 'En attente' %}
+
+<table cellpadding="8" cellspacing="0" width="100%" style="border-collapse: collapse; margin-top: 20px;">
+  <tr style="background-color: #f5f5f5;">
+    <td style="width: 50%;">
+      <strong>Niveau de validation</strong>
+    </td>
+    <td>{{ engagement.currenteStep ? engagement.currenteStep.value : '' }}</td>
+  </tr>
+  <tr>
+    <td style="width: 50%;">
+      <strong>Etape suivante</strong>
+    </td>
+    <td>{{ engagement.nextStep ? engagement.nextStep.value : '' }}</td>
+  </tr>
+  <tr style="background-color: #f5f5f5;">
+    <td style="width: 50%;">
+      <strong>Statut de l'engagement</strong>
+    </td>
+    <td>
+      {% if engagementStatut == 'Validé(e)' %}
+        <span style="color: green; font-weight: bold;">Validé(e)</span>
+      {% elseif engagementStatut == 'Rejeté(e)' %}
+        <span style="color: red; font-weight: bold;">Rejeté(e)</span>
+      {% else %}
+        <span style="color: orange; font-weight: bold;">{{ engagementStatut }}</span>
+      {% endif %}
+    </td>
+  </tr>
+  <tr>
+    <td style="width: 50%;">
+      <strong>Référence de l'engagement</strong>
+    </td>
+    <td>{{ engagement.name }}</td>
+  </tr>
+  <tr style="background-color: #f5f5f5;">
+    <td style="width: 50%;">
+      <strong>Date</strong>
+    </td>
+    <td>{{ engagement.date|date('d/m/Y') }}</td>
+  </tr>
+  <tr>
+    <td style="width: 50%;">
+      <strong>Date affectation début</strong>
+    </td>
+    <td>{{ engagement.afbDebut|date('d/m/Y') }}</td>
+  </tr>
+  <tr style="background-color: #f5f5f5;">
+    <td style="width: 50%;">
+      <strong>Date affectation fin</strong>
+    </td>
+    <td>{{ engagement.afbFin|date('d/m/Y') }}</td>
+  </tr>
+  <tr>
+    <td style="width: 50%;">
+      <strong>Service</strong>
+    </td>
+    <td>{{ engagement.service.code }} {{ engagement.service }} - {{ engagement.service.departement }}</td>
+  </tr>
+  <tr style="background-color: #f5f5f5;">
+    <td style="width: 50%;">
+      <strong>Fournisseur</strong>
+    </td>
+    <td>{{ engagement.fournisseur }}</td>
+  </tr>
+  <tr>
+    <td style="width: 50%;">
+      <strong>Contrat</strong>
+    </td>
+    <td>{{ engagement.contrat }}</td>
+  </tr>
+  <tr style="background-color: #f5f5f5;">
+    <td style="width: 50%;">
+      <strong>Nature dépense</strong>
+    </td>
+    <td>{{ engagement.natureDepense }}</td>
+  </tr>
+  <tr>
+    <td style="width: 50%;">
+      <strong>Nature</strong>
+    </td>
+    <td>{{ engagement.nature ? engagement.nature.value : '' }}</td>
+  </tr>
+</table>
+
+<table cellpadding="8" cellspacing="0" width="100%" style="border-collapse: collapse; margin-top: 20px;text-align:left;">
+  <thead>
+    <tr style="background-color: #f5f5f5;">
+      <th>N°</th>
+      <th>Article</th>
+      <th>Prix unitaire</th>
+      <th>Qté</th>
+      <th>Remise (%)</th>
+      <th>TVA (%)</th>
+      <th>Hors Taxe Commande</th>
+      <th style="text-align: right;">Total TTC</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for detail in engagement.details %}
+      <tr style="background-color: #f5f5f5;">
+        <td>{{ loop.index }}</td>
+        <td>{{ detail.article }}</td>
+        <td>{{ detail.article.prix|number_format(0, '', ' ') }} {{ detail.article.devise }}</td>
+        <td>{{ detail.quantite }}</td>
+        <td>{{ detail.remise }}</td>
+        <td>{{ detail.tva }}</td>
+        <td>{{ detail.htCommande }}</td>
+        <td style="text-align: right;">{{ detail.montant }}</td>
+      </tr>
+    {% endfor %}
+    <tr style="background-color: #f5f5f5;">
+      <td colspan="4">
+        <strong>Total</strong>
+      </td>
+      <td colspan="4" style="text-align: right;">
+        <strong>{{ engagement.total|number_format(0, '', ' ') }} {{ engagement.devise }}</strong>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+{% if engagementStatut == 'Validé(e)' and engagement.nextStep is not null %}
+  <p style="margin-top: 25px;">
+    Votre engagement a été transmise au niveau suivant : <strong>{{ engagement.nextStep.value }}</strong>.
+  </p>
+{% endif %}
+
+{% if engagementStatut == 'Rejeté(e)' %}
+  <p style="margin-top: 25px; color: red;">Votre engagement a été rejetée. Veuillez consulter le commentaire ci-dessus pour plus d’informations.</p>
+{% endif %}
